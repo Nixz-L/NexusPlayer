@@ -69,3 +69,5 @@ hs_err_pid*.log
 android/app/src/main/jniLibs/
 
 dist/
+# chaves de assinatura (NUNCA versionar)
+android/key.properties

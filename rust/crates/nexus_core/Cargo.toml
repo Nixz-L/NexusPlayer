@@ -1,7 +1,9 @@
 [package]
+license = "GPL-3.0-or-later"
 name = "nexus_core"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
 nexus_types = { version = "0.1.0", path = "../nexus_types" }
+

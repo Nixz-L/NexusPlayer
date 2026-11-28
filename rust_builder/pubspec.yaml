@@ -1,5 +1,5 @@
 name: nexus_bridge
-description: "Utility to build Rust code"
+description: "Nexus Player Rust build integration"
 version: 0.0.1
 publish_to: none
 
@@ -32,3 +32,5 @@ flutter:
         ffiPlugin: true
       windows:
         ffiPlugin: true
+
+

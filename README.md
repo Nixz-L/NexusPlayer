@@ -1,57 +1,58 @@
-# Nexus-Player
+# Nexus Player
 
-Premium Android local music player built with Flutter and Rust.
+Player de mÃºsicas **locais** para Android, com visual escuro e roxo, nÃºcleo em Rust e Ã¡udio via **mpv/FFmpeg**.
+Sem contas, sem anÃºncios e sem depender de internet: ele toca o que jÃ¡ estÃ¡ no seu aparelho.
 
-**Status: Early Alpha - v0.1.0-alpha.1**
+> English: a local-music player for Android (Flutter UI + Rust core + libmpv/FFmpeg audio engine). Offline, no accounts, no ads.
 
-## Implemented
-- Flutter application and premium interface.
-- Android local audio discovery through MediaStore.
-- Rust workspace and Flutter Rust Bridge 2.13.
-- Playback queue and state logic in Rust.
-- Android ARM64 native library packaging.
-- Launcher icon and Nexus-Player branding.
-- Successful installation and launch on a physical Redmi 12.
+## Recursos
 
-## In development
-- MPV runtime initialization and actual audio playback.
-- Android content URI integration.
-- MediaSession and lock-screen controls.
-- Foreground playback service.
-- Audio focus and Bluetooth controls.
-- Persistent library and playback state.
+- Biblioteca com as mÃºsicas do aparelho, capas de Ã¡lbum e busca
+- Playlists reais: criar, renomear, excluir, adicionar/remover faixas e **trocar a capa** com uma foto da galeria
+- ReproduÃ§Ã£o com fila, shuffle, repeat e controle de posiÃ§Ã£o
+- NotificaÃ§Ã£o de mÃ­dia com capa e botÃµes de controle
+- **Temas de cor**: 10 cores prontas ou qualquer cor em RGB
+- **Fontes personalizadas**: pixel, futurista, manuscrita e mais, todas embutidas (funciona offline)
+- AnimaÃ§Ãµes leves e interface pensada para rodar bem em celulares modestos
+- Formatos suportados pelo mpv/FFmpeg (MP3, FLAC, WAV, AAC, ALAC, OPUS e outros)
 
-**Important:** MPV is packaged but real audio playback is not connected yet. This is an early development build, not a production-ready music player.
+## Instalar
 
-## Architecture
+1. Abra a pÃ¡gina de **Releases** deste repositÃ³rio e baixe o arquivo `Nexus-Player-<versÃ£o>.apk`.
+2. No celular, permita instalar apps de fontes desconhecidas para o navegador/gerenciador de arquivos usado.
+3. Abra o APK e instale. Na primeira vez o app pede acesso aos arquivos de Ã¡udio e Ã s notificaÃ§Ãµes.
 
-| Component | Technology |
-|---|---|
-| UI | Flutter / Dart |
-| Bridge | Flutter Rust Bridge 2.13 |
-| Core | Rust |
-| Audio engine | MPV / libmpv |
-| Android integration | Kotlin |
-| Database | SQLite (planned) |
+Requisitos: Android com processador **ARM64** (a maioria dos celulares atuais).
+Cada Release traz o hash SHA-256 do APK para vocÃª conferir o download.
 
-### Rust workspace
-- `nexus_types`: shared data types.
-- `nexus_core`: queue and playback logic.
-- `nexus_audio`: audio engine.
-- `nexus_bridge`: Dart/Rust interface.
+## Compilar do cÃ³digo-fonte
 
-## Build
+VocÃª precisa de: Flutter, Rust (com o alvo `aarch64-linux-android`), Android SDK/NDK e CMake.
 
-```bash
+```
 flutter pub get
 flutter build apk --release --target-platform android-arm64
 ```
 
-## Compatibility
-Android ARM64 (`arm64-v8a`).
+As bibliotecas nativas `libmpv.so` e as do FFmpeg (ARM64) **nÃ£o ficam no repositÃ³rio** (binÃ¡rios grandes). Elas foram obtidas a partir do projeto [mpv-android](https://github.com/mpv-android/mpv-android) e devem ficar em `android/app/src/main/jniLibs/arm64-v8a/` antes de compilar.
 
-## Releases
-Download the APK from the GitHub Releases page.
+Mais detalhes em `docs/BUILDING.md` e `docs/RELEASE.md`. Avisos de licenÃ§a: `THIRD_PARTY_LICENSES.md` e a pasta `THIRD_PARTY_NOTICES/`.
 
-## License
-No license has been assigned yet. All rights reserved.
+Para assinar um APK de release com a sua chave, crie `android/key.properties` (jÃ¡ ignorado pelo Git) com `storePassword`, `keyPassword`, `keyAlias` e `storeFile`.
+
+## Arquitetura
+
+```
+Flutter/Dart (interface)
+   -> Flutter Rust Bridge
+      -> nÃºcleo Rust (fila, histÃ³rico, shuffle, repeat, estado)
+         -> libmpv -> FFmpeg
+Kotlin/Android: biblioteca de mÃ­dia, notificaÃ§Ã£o e serviÃ§o de reproduÃ§Ã£o
+```
+
+## LicenÃ§a
+
+Nexus Player Ã© software livre sob a **GNU GPL v3**. Veja o arquivo `LICENSE`.
+Bibliotecas e fontes de terceiros tÃªm suas prÃ³prias licenÃ§as: veja `THIRD_PARTY_LICENSES.md`.
+
+Criado por [Nixz](https://github.com/Nixz-L).
