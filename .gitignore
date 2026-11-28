@@ -67,3 +67,5 @@ app.*.map.json
 *.bak*
 hs_err_pid*.log
 android/app/src/main/jniLibs/
+
+dist/

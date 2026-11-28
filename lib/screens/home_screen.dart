@@ -9,20 +9,22 @@ import "package:url_launcher/url_launcher.dart";
 import "../services/media_library_service.dart";
 import "../services/nexus_player_service.dart";
 import "../services/playlist_service.dart";
+import "../theme/nexus_theme.dart";
+import "../theme/nexus_fonts.dart";
 import "../widgets/track_cover.dart";
 import "../src/rust/api.dart";
 
 import "package:material_ui/material_ui.dart";
 
-const _bg = Color(0xFF05040A);
-const _violet = Color(0xFFAA55FF);
-const _muted = Color(0xFF898398);
+Color get _bg => tc(0xFF05040A);
+Color get _violet => NexusTheme.color;
+Color get _muted => tc(0xFF898398);
 
-const _playlistPalettes = [
-  [Color(0xFF34206C), Color(0xFF090D27)],
-  [Color(0xFF482052), Color(0xFF100D20)],
-  [Color(0xFF3C167F), Color(0xFF080C29)],
-  [Color(0xFF40306D), Color(0xFF111426)],
+List<List<Color>> get _playlistPalettes => [
+  [tc(0xFF34206C), tc(0xFF090D27)],
+  [tc(0xFF482052), tc(0xFF100D20)],
+  [tc(0xFF3C167F), tc(0xFF080C29)],
+  [tc(0xFF40306D), tc(0xFF111426)],
 ];
 class NexusHomeScreen extends StatefulWidget {
   const NexusHomeScreen({super.key});
@@ -51,6 +53,8 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
     super.initState();
     _loadLibrary();
     _loadPlaylists();
+    NexusTheme.load();
+    NexusFonts.load();
   }
 
   @override
@@ -140,7 +144,7 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
         transitionDuration: const Duration(milliseconds: 420),
         reverseTransitionDuration: const Duration(milliseconds: 320),
         pageBuilder: (_, animation, secondaryAnimation) {
-          return const NowPlayingScreen();
+          return const _FontScope(child: NowPlayingScreen());
         },
         transitionsBuilder: (_, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
@@ -175,7 +179,7 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
       child: TrackCover(
         trackId: track.id,
         size: 160,
-        fallback: const Icon(Icons.music_note_rounded, color: _violet),
+        fallback: Icon(Icons.music_note_rounded, color: _violet),
       ),
     );
   }
@@ -203,7 +207,7 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF1A1226),
+        backgroundColor: tc(0xFF1A1226),
         content: Text(message),
       ),
     );
@@ -289,10 +293,10 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF100D19),
+          backgroundColor: tc(0xFF100D19),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
-            side: const BorderSide(color: Color(0xFF38234D)),
+            side: BorderSide(color: tc(0xFF38234D)),
           ),
           title: Text(
             title,
@@ -304,12 +308,12 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
             maxLength: 40,
             textCapitalization: TextCapitalization.sentences,
             style: const TextStyle(fontSize: 14),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: "Nome da playlist",
               hintStyle: TextStyle(color: _muted),
               counterText: "",
               enabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: Color(0xFF48305F)),
+                borderSide: BorderSide(color: tc(0xFF48305F)),
               ),
               focusedBorder: UnderlineInputBorder(
                 borderSide: BorderSide(color: _violet),
@@ -320,11 +324,11 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text("Cancelar", style: TextStyle(color: _muted)),
+              child: Text("Cancelar", style: TextStyle(color: _muted)),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: Text(confirmLabel, style: const TextStyle(color: _violet)),
+              child: Text(confirmLabel, style: TextStyle(color: _violet)),
             ),
           ],
         );
@@ -369,10 +373,10 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF100D19),
+          backgroundColor: tc(0xFF100D19),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
-            side: const BorderSide(color: Color(0xFF38234D)),
+            side: BorderSide(color: tc(0xFF38234D)),
           ),
           title: const Text(
             "Excluir playlist?",
@@ -380,12 +384,12 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
           ),
           content: Text(
             "\"${playlist.title}\" ser\u00e1 removida. Suas m\u00fasicas continuam no aparelho.",
-            style: const TextStyle(color: _muted, fontSize: 13),
+            style: TextStyle(color: _muted, fontSize: 13),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text("Cancelar", style: TextStyle(color: _muted)),
+              child: Text("Cancelar", style: TextStyle(color: _muted)),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
@@ -442,10 +446,309 @@ class _NexusHomeScreenState extends State<NexusHomeScreen> {
     _showMessage("Link copiado.");
   }
 
+Widget _rgbSlider(
+    String label,
+    int value,
+    Color channelColor,
+    ValueChanged<int> onChanged,
+    VoidCallback onEnd,
+  ) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 18,
+          child: Text(label, style: TextStyle(color: _muted, fontSize: 12)),
+        ),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 4,
+              activeTrackColor: channelColor,
+              inactiveTrackColor: Colors.white12,
+              thumbColor: channelColor,
+              overlayShape: SliderComponentShape.noOverlay,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+            ),
+            child: Slider(
+              value: value.toDouble(),
+              min: 0,
+              max: 255,
+              onChanged: (v) => onChanged(v.round()),
+              onChangeEnd: (_) => onEnd(),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 34,
+          child: Text(
+            "$value",
+            textAlign: TextAlign.end,
+            style: TextStyle(color: _muted, fontSize: 12),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showFontSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: tc(0xFF100D19),
+      isScrollControlled: true,
+      shape: _sheetShape,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(sheetContext).size.height * 0.78,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _sheetHandle(),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              "Fonte do app",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(sheetContext),
+                            child: Text(
+                              "Concluir",
+                              style: TextStyle(color: _violet),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final option in NexusFonts.options)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  option.label,
+                                  style: TextStyle(
+                                    fontSize: 16 * option.scale,
+                                    fontFamily: option.family,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  "Aa Bb Cc 0123 - Nexus Player",
+                                  style: TextStyle(
+                                    color: _muted,
+                                    fontSize: 12 * option.scale,
+                                    fontFamily: option.family,
+                                  ),
+                                ),
+                                trailing: Icon(
+                                  NexusFonts.family.value == option.family
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  color: NexusFonts.family.value == option.family
+                                      ? _violet
+                                      : _muted,
+                                ),
+                                onTap: () async {
+                                  await NexusFonts.select(option);
+                                  if (mounted) setState(() {});
+                                  if (context.mounted) setSheetState(() {});
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+Future<void> _showThemeSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: tc(0xFF100D19),
+      isScrollControlled: true,
+      shape: _sheetShape,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final current = NexusTheme.accent.value;
+            final red = (current.r * 255).round();
+            final green = (current.g * 255).round();
+            final blue = (current.b * 255).round();
+            final hex = (current.toARGB32() & 0xFFFFFF)
+                .toRadixString(16)
+                .padLeft(6, "0")
+                .toUpperCase();
+
+            void update(int r, int g, int b) {
+              NexusTheme.setAccent(Color.fromARGB(255, r, g, b));
+              setSheetState(() {});
+            }
+
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 16, 22, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _sheetHandle(),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "Cor do tema",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          child: Text(
+                            "Concluir",
+                            style: TextStyle(color: _violet),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      height: 54,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: current.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: current),
+                      ),
+                      child: Text(
+                        "#$hex",
+                        style: const TextStyle(
+                          fontSize: 15,
+                          letterSpacing: 2,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      "CORES PRONTAS",
+                      style: TextStyle(
+                        color: _violet,
+                        fontSize: 10,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      children: [
+                        for (final preset in NexusTheme.presets)
+                          GestureDetector(
+                            onTap: () {
+                              NexusTheme.setAccent(preset);
+                              setSheetState(() {});
+                              NexusTheme.save();
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: preset,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color:
+                                      (current.toARGB32() & 0xFFFFFF) ==
+                                          (preset.toARGB32() & 0xFFFFFF)
+                                      ? Colors.white
+                                      : Colors.white24,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      "ESCOLHER EM RGB",
+                      style: TextStyle(
+                        color: _violet,
+                        fontSize: 10,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _rgbSlider(
+                      "R",
+                      red,
+                      const Color(0xFFFF5555),
+                      (v) => update(v, green, blue),
+                      NexusTheme.save,
+                    ),
+                    _rgbSlider(
+                      "G",
+                      green,
+                      const Color(0xFF55E07A),
+                      (v) => update(red, v, blue),
+                      NexusTheme.save,
+                    ),
+                    _rgbSlider(
+                      "B",
+                      blue,
+                      const Color(0xFF5599FF),
+                      (v) => update(red, green, v),
+                      NexusTheme.save,
+                    ),
+                    const SizedBox(height: 14),
+                    _PillButton(
+                      icon: Icons.restart_alt_rounded,
+                      label: "Restaurar padr\u00e3o",
+                      onTap: () {
+                        NexusTheme.setAccent(NexusTheme.defaultAccent);
+                        setSheetState(() {});
+                        NexusTheme.save();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    ).whenComplete(NexusTheme.save);
+  }
+
 Future<void> _showPlaylistActions(NexusPlaylist playlist) {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF100D19),
+      backgroundColor: tc(0xFF100D19),
       shape: _sheetShape,
       builder: (sheetContext) {
         return SafeArea(
@@ -469,7 +772,7 @@ Future<void> _showPlaylistActions(NexusPlaylist playlist) {
                 const SizedBox(height: 8),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.image_outlined, color: _violet),
+                  leading: Icon(Icons.image_outlined, color: _violet),
                   title: const Text("Alterar capa", style: TextStyle(fontSize: 14)),
                   onTap: () {
                     Navigator.pop(sheetContext);
@@ -479,7 +782,7 @@ Future<void> _showPlaylistActions(NexusPlaylist playlist) {
                 if (playlist.coverPath != null)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.hide_image_outlined, color: _muted),
+                    leading: Icon(Icons.hide_image_outlined, color: _muted),
                     title: const Text("Remover capa", style: TextStyle(fontSize: 14)),
                     onTap: () {
                       Navigator.pop(sheetContext);
@@ -488,7 +791,7 @@ Future<void> _showPlaylistActions(NexusPlaylist playlist) {
                   ),
 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.edit_rounded, color: _violet),
+                  leading: Icon(Icons.edit_rounded, color: _violet),
                   title: const Text("Renomear", style: TextStyle(fontSize: 14)),
                   onTap: () {
                     Navigator.pop(sheetContext);
@@ -518,7 +821,7 @@ ListTile(
   Future<void> _showAddTracksSheet(NexusPlaylist playlist) {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF100D19),
+      backgroundColor: tc(0xFF100D19),
       isScrollControlled: true,
       shape: _sheetShape,
       builder: (sheetContext) {
@@ -553,7 +856,7 @@ ListTile(
                           ),
                           TextButton(
                             onPressed: () => Navigator.pop(sheetContext),
-                            child: const Text(
+                            child: Text(
                               "Concluir",
                               style: TextStyle(color: _violet),
                             ),
@@ -562,12 +865,12 @@ ListTile(
                       ),
                       Text(
                         "${selected.length} ${selected.length == 1 ? "selecionada" : "selecionadas"}",
-                        style: const TextStyle(color: _muted, fontSize: 12),
+                        style: TextStyle(color: _muted, fontSize: 12),
                       ),
                       const SizedBox(height: 10),
                       Expanded(
                         child: _libraryTracks.isEmpty
-                            ? const Center(
+                            ? Center(
                                 child: Text(
                                   "Sua biblioteca est\u00e1 vazia.",
                                   style: TextStyle(color: _muted),
@@ -585,7 +888,7 @@ ListTile(
                                     contentPadding: EdgeInsets.zero,
                                     leading: _trackThumb(
                                       track,
-                                      const Color(0xFF191020),
+                                      tc(0xFF191020),
                                       10,
                                     ),
                                     title: Text(
@@ -598,7 +901,7 @@ ListTile(
                                       track.artist ?? "Unknown artist",
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: _muted,
                                         fontSize: 11,
                                       ),
@@ -645,7 +948,7 @@ ListTile(
   Future<void> _showAddToPlaylistSheet(TrackInfo track) {
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF100D19),
+      backgroundColor: tc(0xFF100D19),
       isScrollControlled: true,
       shape: _sheetShape,
       builder: (sheetContext) {
@@ -676,12 +979,12 @@ ListTile(
                         track.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: _muted, fontSize: 12),
+                        style: TextStyle(color: _muted, fontSize: 12),
                       ),
                       const SizedBox(height: 10),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.add_rounded, color: _violet),
+                        leading: Icon(Icons.add_rounded, color: _violet),
                         title: const Text(
                           "Nova playlist",
                           style: TextStyle(fontSize: 14),
@@ -721,7 +1024,7 @@ ListTile(
                                 ),
                                 subtitle: Text(
                                   "${playlist.trackIds.length} faixas",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: _muted,
                                     fontSize: 11,
                                   ),
@@ -769,7 +1072,7 @@ ListTile(
   void _openPlaylist(NexusPlaylist initial) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF100D19),
+      backgroundColor: tc(0xFF100D19),
       isScrollControlled: true,
       shape: _sheetShape,
       builder: (sheetContext) {
@@ -819,7 +1122,7 @@ ListTile(
                                 const SizedBox(height: 5),
                                 Text(
                                   "${tracks.length} faixas",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: _muted,
                                     fontSize: 12,
                                   ),
@@ -897,7 +1200,7 @@ IconButton(
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         "FAIXAS",
                         style: TextStyle(
                           color: _violet,
@@ -908,7 +1211,7 @@ IconButton(
                       const SizedBox(height: 10),
                       Expanded(
                         child: tracks.isEmpty
-                            ? const Center(
+                            ? Center(
                                 child: Text(
                                   "Esta playlist ainda n\u00e3o tem m\u00fasicas.",
                                   style: TextStyle(color: _muted),
@@ -923,7 +1226,7 @@ IconButton(
                                     contentPadding: EdgeInsets.zero,
                                     leading: _trackThumb(
                                       track,
-                                      const Color(0xFF191020),
+                                      tc(0xFF191020),
                                       10,
                                     ),
                                     title: Text(
@@ -936,7 +1239,7 @@ IconButton(
                                       track.artist ?? "Unknown artist",
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: _muted,
                                         fontSize: 11,
                                       ),
@@ -955,7 +1258,7 @@ IconButton(
                                           setSheetState(() {});
                                         }
                                       },
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.remove_circle_outline_rounded,
                                         color: _muted,
                                         size: 22,
@@ -986,7 +1289,10 @@ IconButton(
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) NexusPlayerService.instance.handleRootBack();
       },
-      child: _buildScaffold(context),
+      child: ValueListenableBuilder<Color>(
+        valueListenable: NexusTheme.accent,
+        builder: (context, _, _) => _FontScope(child: _buildScaffold(context)),
+      ),
     );
   }
 
@@ -1003,7 +1309,29 @@ IconButton(
           Positioned.fill(
             child: SafeArea(
               bottom: false,
-              child: _tab == 0 ? _buildHome() : _buildOtherTab(),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                layoutBuilder: (current, previous) => Stack(
+                  fit: StackFit.expand,
+                  children: [...previous, ?current],
+                ),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.02),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey<int>(_tab),
+                  child: _tab == 0 ? _buildHome() : _buildOtherTab(),
+                ),
+              ),
             ),
           ),
           if (_tab == 0)
@@ -1015,11 +1343,11 @@ IconButton(
               child: IgnorePointer(
                 child: DecoratedBox(
                   key: const ValueKey("_bottomFade"),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x0005040A), Color(0xFF05040A)],
+                      colors: [tc(0x0005040A), tc(0xFF05040A)],
                       stops: [0.0, 0.55],
                     ),
                   ),
@@ -1032,7 +1360,15 @@ IconButton(
     );
   }
 
-  Widget _buildHome() {
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour >= 5 && hour < 12) return "Good morning.";
+    if (hour >= 12 && hour < 18) return "Good afternoon.";
+    if (hour >= 18 && hour < 22) return "Good evening.";
+    return "Good night.";
+  }
+
+Widget _buildHome() {
     final query = _searchController.text.trim().toLowerCase();
     final filtered = _playlists.where((playlist) => playlist.title.toLowerCase().contains(query)).toList();
 
@@ -1055,16 +1391,18 @@ IconButton(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        "Good evening.",
-                        style: TextStyle(
-                          fontSize: 36,
-                          fontWeight: FontWeight.w300,
-                          letterSpacing: -1.4,
+                      _FadeSlideIn(
+                        child: Text(
+                          _greeting(),
+                          style: const TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w300,
+                            letterSpacing: -1.4,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         "Your music. Your space.",
                         style: TextStyle(
                           color: _violet,
@@ -1079,7 +1417,7 @@ IconButton(
             ),
           ),
           const SizedBox(height: 12),
-          _buildSearch(),
+          _FadeSlideIn(milliseconds: 650, child: _buildSearch()),
           const SizedBox(height: 42),
           _buildSectionTitle("Your music", "See all", () {
             _selectTab(1);
@@ -1098,13 +1436,13 @@ IconButton(
                     child: _playlists.isEmpty
                         ? TextButton.icon(
                             onPressed: _createAndOpenPlaylist,
-                            icon: const Icon(Icons.add_rounded, color: _violet),
-                            label: const Text(
+                            icon: Icon(Icons.add_rounded, color: _violet),
+                            label: Text(
                               "Criar sua primeira playlist",
                               style: TextStyle(color: _violet),
                             ),
                           )
-                        : const Text(
+                        : Text(
                             "Nenhuma playlist encontrada",
                             style: TextStyle(color: _muted),
                           ),
@@ -1140,7 +1478,7 @@ IconButton(
         .toList();
 
     if (_libraryLoading && tracks.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
         child: Center(
           child: CircularProgressIndicator(color: _violet, strokeWidth: 2),
@@ -1153,7 +1491,7 @@ IconButton(
         padding: const EdgeInsets.symmetric(vertical: 18),
         child: Text(
           _libraryError ?? "Suas músicas aparecerão aqui.",
-          style: const TextStyle(color: _muted, fontSize: 12),
+          style: TextStyle(color: _muted, fontSize: 12),
         ),
       );
     }
@@ -1162,7 +1500,7 @@ IconButton(
       children: tracks.map((track) {
         return ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: _trackThumb(track, const Color(0xFF191020), 12),
+          leading: _trackThumb(track, tc(0xFF191020), 12),
           title: Text(
             track.title,
             maxLines: 1,
@@ -1173,12 +1511,12 @@ IconButton(
             track.artist ?? "Unknown artist",
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _muted, fontSize: 11),
+            style: TextStyle(color: _muted, fontSize: 11),
           ),
           onLongPress: () => _showAddToPlaylistSheet(track),
-          trailing: const Icon(
+          trailing: Icon(
             Icons.chevron_right_rounded,
-            color: Color(0xFFB9A4D5),
+            color: tc(0xFFB9A4D5),
           ),
           onTap: () => _selectTrack(track),
         );
@@ -1192,7 +1530,7 @@ IconButton(
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const Column(
+          Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
@@ -1208,7 +1546,7 @@ IconButton(
                 "Y O U R   M U S I C",
                 style: TextStyle(
                   fontSize: 8,
-                  color: Color(0xFFB5A8C8),
+                  color: tc(0xFFB5A8C8),
                   letterSpacing: 1.5,
                 ),
               ),
@@ -1218,10 +1556,10 @@ IconButton(
             alignment: Alignment.centerRight,
             child: IconButton(
               onPressed: () => _searchFocus.requestFocus(),
-              icon: const Icon(
+              icon: Icon(
                 Icons.search_rounded,
                 size: 27,
-                color: Color(0xFFD9D2E7),
+                color: tc(0xFFD9D2E7),
               ),
             ),
           ),
@@ -1235,16 +1573,16 @@ IconButton(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 17),
       decoration: BoxDecoration(
-        color: const Color(0xD7100D1B),
+        color: tc(0xD7100D1B),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: const Color(0xFF48305F)),
+        border: Border.all(color: tc(0xFF48305F)),
         boxShadow: [
           BoxShadow(color: _violet.withValues(alpha: 0.09), blurRadius: 22),
         ],
       ),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: _muted, size: 23),
+          Icon(Icons.search_rounded, color: _muted, size: 23),
           const SizedBox(width: 13),
           Expanded(
             child: TextField(
@@ -1252,7 +1590,7 @@ IconButton(
               focusNode: _searchFocus,
               onChanged: (_) => setState(() {}),
               style: const TextStyle(fontSize: 13),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: "Search songs, artists, albums...",
                 hintStyle: TextStyle(color: _muted, fontSize: 13),
                 border: InputBorder.none,
@@ -1270,7 +1608,7 @@ IconButton(
               _searchController.text.isEmpty
                   ? Icons.tune_rounded
                   : Icons.close_rounded,
-              color: const Color(0xFFC69BFF),
+              color: tc(0xFFC69BFF),
               size: 21,
             ),
           ),
@@ -1298,10 +1636,10 @@ IconButton(
             children: [
               Text(
                 action,
-                style: const TextStyle(color: _violet, fontSize: 13),
+                style: TextStyle(color: _violet, fontSize: 13),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.arrow_forward_rounded, color: _violet, size: 17),
+              Icon(Icons.arrow_forward_rounded, color: _violet, size: 17),
             ],
           ),
         ),
@@ -1338,14 +1676,14 @@ IconButton(
               IconButton(
                 tooltip: "Nova playlist",
                 onPressed: _createAndOpenPlaylist,
-                icon: const Icon(Icons.add_rounded, color: _violet, size: 28),
+                icon: Icon(Icons.add_rounded, color: _violet, size: 28),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             "${_playlists.length} ${_playlists.length == 1 ? "playlist" : "playlists"}",
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 18),
           Expanded(child: _buildPlaylistsBody()),
@@ -1356,7 +1694,7 @@ IconButton(
 
   Widget _buildPlaylistsBody() {
     if (_playlistsLoading && _playlists.isEmpty) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: _violet, strokeWidth: 2),
       );
     }
@@ -1366,7 +1704,7 @@ IconButton(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.queue_music_rounded, size: 42, color: _violet),
+            Icon(Icons.queue_music_rounded, size: 42, color: _violet),
             const SizedBox(height: 16),
             const Text(
               "Nenhuma playlist ainda",
@@ -1374,7 +1712,7 @@ IconButton(
               style: TextStyle(fontSize: 17),
             ),
             const SizedBox(height: 7),
-            const Text(
+            Text(
               "Crie uma playlist para organizar suas m\u00fasicas.",
               textAlign: TextAlign.center,
               style: TextStyle(color: _muted, fontSize: 12),
@@ -1423,15 +1761,15 @@ IconButton(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               "${playlist.trackIds.length} faixas",
-              style: const TextStyle(color: _muted, fontSize: 11),
+              style: TextStyle(color: _muted, fontSize: 11),
             ),
           ),
           trailing: IconButton(
             tooltip: "Op\u00e7\u00f5es",
             onPressed: () => _showPlaylistActions(playlist),
-            icon: const Icon(
+            icon: Icon(
               Icons.more_vert_rounded,
-              color: Color(0xFFB9A4D5),
+              color: tc(0xFFB9A4D5),
             ),
           ),
           onTap: () => _openPlaylist(playlist),
@@ -1446,7 +1784,7 @@ IconButton(
       padding: const EdgeInsets.only(left: 4, bottom: 10),
       child: Text(
         text,
-        style: const TextStyle(color: _violet, fontSize: 10, letterSpacing: 2),
+        style: TextStyle(color: _violet, fontSize: 10, letterSpacing: 2),
       ),
     );
   }
@@ -1460,10 +1798,10 @@ IconButton(
   }) {
     return ListTile(
       onTap: onTap,
-      tileColor: const Color(0xFF110D1C),
+      tileColor: tc(0xFF110D1C),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFF2A1B3D)),
+        side: BorderSide(color: tc(0xFF2A1B3D)),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: Icon(icon, color: _violet),
@@ -1475,16 +1813,16 @@ IconButton(
         padding: const EdgeInsets.only(top: 3),
         child: Text(
           subtitle,
-          style: const TextStyle(color: _muted, fontSize: 11),
+          style: TextStyle(color: _muted, fontSize: 11),
         ),
       ),
       trailing:
           trailing ??
           (onTap == null
               ? null
-              : const Icon(
+              : Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFFB9A4D5),
+                  color: tc(0xFFB9A4D5),
                 )),
     );
   }
@@ -1506,7 +1844,7 @@ IconButton(
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             "Customize your Nexus experience.",
             style: TextStyle(color: _muted, fontSize: 12),
           ),
@@ -1524,7 +1862,7 @@ IconButton(
                       "${_libraryTracks.length} ${_libraryTracks.length == 1 ? "m\u00fasica encontrada" : "m\u00fasicas encontradas"}",
                   onTap: _libraryLoading ? null : _loadLibrary,
                   trailing: _libraryLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
@@ -1543,15 +1881,39 @@ IconButton(
                   onTap: () => _selectTab(2),
                 ),
                 const SizedBox(height: 24),
-                _settingsLabel("SOBRE"),
+                _settingsLabel("TEMA"),
+                _settingsTile(
+                  icon: Icons.palette_outlined,
+                  title: "Cor do tema",
+                  subtitle: "Escolha uma cor ou ajuste em RGB",
+                  onTap: _showThemeSheet,
+                  trailing: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: _violet,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white24),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _settingsTile(
+                  icon: Icons.text_fields_rounded,
+                  title: "Fonte do app",
+                  subtitle: NexusFonts.current.label,
+                  onTap: _showFontSheet,
+                ),
+const SizedBox(height: 24),
+_settingsLabel("SOBRE"),
                 _settingsTile(
                   icon: Icons.code_rounded,
                   title: "Criado por Nixz",
                   subtitle: "github.com/Nixz-L",
                   onTap: _openGithub,
-                  trailing: const Icon(
+                  trailing: Icon(
                     Icons.open_in_new_rounded,
-                    color: Color(0xFFB9A4D5),
+                    color: tc(0xFFB9A4D5),
                     size: 20,
                   ),
                 ),
@@ -1608,12 +1970,12 @@ IconButton(
           const SizedBox(height: 4),
           Text(
             "${_libraryTracks.length} ${_libraryTracks.length == 1 ? "track" : "tracks"}",
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 18),
           Expanded(
             child: _libraryLoading
-                ? const Center(
+                ? Center(
                     child: CircularProgressIndicator(
                       color: _violet,
                       strokeWidth: 2,
@@ -1645,7 +2007,7 @@ IconButton(
                       final track = _libraryTracks[index];
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: _trackThumb(track, const Color(0xFF171020), 11),
+                        leading: _trackThumb(track, tc(0xFF171020), 11),
                         title: Text(
                           track.title,
                           maxLines: 1,
@@ -1664,13 +2026,13 @@ IconButton(
                             ].join(" · "),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: _muted, fontSize: 11),
+                            style: TextStyle(color: _muted, fontSize: 11),
                           ),
                         ),
                         onLongPress: () => _showAddToPlaylistSheet(track),
                         trailing: Text(
                           _formatTrackDuration(track.durationMs),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: _muted,
                             fontSize: 11,
                             fontFeatures: [FontFeature.tabularFigures()],
@@ -1707,12 +2069,12 @@ IconButton(
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 18),
           TextButton(
             onPressed: onRetry,
-            child: const Text(
+            child: Text(
               "Tentar novamente",
               style: TextStyle(color: _violet),
             ),
@@ -1744,9 +2106,9 @@ IconButton(
             Container(
               height: 76,
               decoration: BoxDecoration(
-                color: const Color(0xFF0D0A16),
+                color: tc(0xFF0D0A16),
                 borderRadius: BorderRadius.circular(38),
-                border: Border.all(color: const Color(0xFF38234D), width: 0.8),
+                border: Border.all(color: tc(0xFF38234D), width: 0.8),
                 boxShadow: [
                   BoxShadow(
                     color: _violet.withValues(alpha: 0.08),
@@ -1814,9 +2176,9 @@ IconButton(
           clipBehavior: Clip.antiAlias,
           padding: const EdgeInsets.symmetric(horizontal: 15),
           decoration: BoxDecoration(
-            color: const Color(0xFF0E0A19),
+            color: tc(0xFF0E0A19),
             borderRadius: BorderRadius.circular(25),
-            border: Border.all(color: const Color(0xFF61318C)),
+            border: Border.all(color: tc(0xFF61318C)),
             boxShadow: [
               BoxShadow(color: _violet.withValues(alpha: 0.12), blurRadius: 25),
             ],
@@ -1863,7 +2225,7 @@ IconButton(
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: _muted, fontSize: 11),
+                            style: TextStyle(color: _muted, fontSize: 11),
                           ),
                         ],
                       ),
@@ -1872,9 +2234,9 @@ IconButton(
                       onPressed: track == null
                           ? null
                           : () => _runPlayerAction(player.previous),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.skip_previous_rounded,
-                        color: Color(0xFFB9A4D5),
+                        color: tc(0xFFB9A4D5),
                         size: 25,
                       ),
                     ),
@@ -1883,8 +2245,8 @@ IconButton(
                       height: 49,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFB04DFF), Color(0xFF5D16C4)],
+                        gradient: LinearGradient(
+                          colors: [tc(0xFFB04DFF), tc(0xFF5D16C4)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -1899,12 +2261,24 @@ IconButton(
                         onPressed: _libraryTracks.isEmpty
                             ? null
                             : () => _runPlayerAction(player.togglePlayPause),
-                        icon: Icon(
-                          playing
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: 29,
+                        icon: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          transitionBuilder: (child, animation) =>
+                              ScaleTransition(
+                                scale: animation,
+                                child: FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                ),
+                              ),
+                          child: Icon(
+                            playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            key: ValueKey<bool>(playing),
+                            color: Colors.white,
+                            size: 29,
+                          ),
                         ),
                       ),
                     ),
@@ -1912,9 +2286,9 @@ IconButton(
                       onPressed: track == null
                           ? null
                           : () => _runPlayerAction(player.next),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.skip_next_rounded,
-                        color: Color(0xFFB9A4D5),
+                        color: tc(0xFFB9A4D5),
                         size: 25,
                       ),
                     ),
@@ -1944,7 +2318,7 @@ Future<void> _reportPlaybackError(BuildContext context) async {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      backgroundColor: const Color(0xFF1A1226),
+      backgroundColor: tc(0xFF1A1226),
       content: Text(
         message ?? "N\u00e3o foi poss\u00edvel reproduzir esta m\u00fasica.",
       ),
@@ -2029,7 +2403,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           size: 32,
                         ),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           "NOW PLAYING",
                           textAlign: TextAlign.center,
@@ -2046,20 +2420,20 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   ),
                   Expanded(
                     child: Center(
-                      child: AspectRatio(
+                      child: AnimatedScale(scale: playing ? 1.0 : 0.92, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic, child: AspectRatio(
                         aspectRatio: 1,
                         child: Container(
                           constraints: const BoxConstraints(maxWidth: 340),
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(28),
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [
-                                Color(0xFF32164D),
-                                Color(0xFF160D26),
-                                Color(0xFF08070D),
+                                tc(0xFF32164D),
+                                tc(0xFF160D26),
+                                tc(0xFF08070D),
                               ],
                             ),
                             border: Border.all(
@@ -2080,7 +2454,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                   fallback: coverFallback,
                                 ),
                         ),
-                      ),
+                      )),
                     ),
                   ),
                   Column(
@@ -2104,7 +2478,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             : "Unknown artist",
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: _muted, fontSize: 15),
+                        style: TextStyle(color: _muted, fontSize: 15),
                       ),
                       const SizedBox(height: 24),
                       SliderTheme(
@@ -2145,7 +2519,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           children: [
                             Text(
                               _formatDuration(sliderValue.round()),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _muted,
                                 fontSize: 12,
                               ),
@@ -2154,7 +2528,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               durationMs > 0
                                   ? _formatDuration(durationMs)
                                   : "--:--",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: _muted,
                                 fontSize: 12,
                               ),
@@ -2178,9 +2552,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             onPressed: track == null
                                 ? null
                                 : () => _run(player.previous),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.skip_previous_rounded,
-                              color: Color(0xFFB9A4D5),
+                              color: tc(0xFFB9A4D5),
                               size: 34,
                             ),
                           ),
@@ -2209,9 +2583,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             onPressed: track == null
                                 ? null
                                 : () => _run(player.next),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.skip_next_rounded,
-                              color: Color(0xFFB9A4D5),
+                              color: tc(0xFFB9A4D5),
                               size: 34,
                             ),
                           ),
@@ -2294,8 +2668,8 @@ class _VisualizerPainter extends CustomPainter {
       final height = 2.0 + (wave + 1) * 3.0 + (secondary + 1) * 1.4;
 
       final paint = Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFFE8D5FF), Color(0xFF9E42FF)],
+        ..shader = LinearGradient(
+          colors: [tc(0xFFE8D5FF), tc(0xFF9E42FF)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ).createShader(Rect.fromLTWH(0, 0, barWidth, size.height));
@@ -2342,17 +2716,17 @@ class _PillButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(
           gradient: filled && enabled
-              ? const LinearGradient(
-                  colors: [Color(0xFFB04DFF), Color(0xFF5D16C4)],
+              ? LinearGradient(
+                  colors: [tc(0xFFB04DFF), tc(0xFF5D16C4)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
               : null,
-          color: filled && enabled ? null : const Color(0xFF191020),
+          color: filled && enabled ? null : tc(0xFF191020),
           borderRadius: BorderRadius.circular(24),
           border: filled && enabled
               ? null
-              : Border.all(color: const Color(0xFF48305F)),
+              : Border.all(color: tc(0xFF48305F)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -2408,7 +2782,7 @@ class _PlaylistCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               "${playlist.trackIds.length} faixas",
-              style: const TextStyle(color: _muted, fontSize: 10),
+              style: TextStyle(color: _muted, fontSize: 10),
             ),
           ],
         ),
@@ -2432,7 +2806,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? _violet : const Color(0xFF777184);
+    final color = selected ? _violet : tc(0xFF777184);
 
     return Expanded(
       child: InkWell(
@@ -2441,7 +2815,7 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 23),
+            AnimatedScale(scale: selected ? 1.18 : 1.0, duration: const Duration(milliseconds: 220), curve: Curves.easeOutBack, child: Icon(icon, color: color, size: 23)),
             const SizedBox(height: 5),
             Text(
               label,
@@ -2459,6 +2833,8 @@ class _NavItem extends StatelessWidget {
 }
 
 class _ArtworkPainter extends CustomPainter {
+  final Color _themeStamp = NexusTheme.accent.value;
+
   final int type;
 
   _ArtworkPainter(this.type);
@@ -2482,7 +2858,7 @@ class _ArtworkPainter extends CustomPainter {
       ..shader =
           RadialGradient(
             colors: [
-              const Color(0xFFB66AFF).withValues(alpha: 0.55),
+              tc(0xFFB66AFF).withValues(alpha: 0.55),
               Colors.transparent,
             ],
           ).createShader(
@@ -2495,7 +2871,7 @@ class _ArtworkPainter extends CustomPainter {
     canvas.drawRect(rect, glow);
 
     final white = Paint()
-      ..color = const Color(0xFFD9B9FF).withValues(alpha: .8);
+      ..color = tc(0xFFD9B9FF).withValues(alpha: .8);
 
     if (type == 0) {
       canvas.drawCircle(
@@ -2519,10 +2895,10 @@ class _ArtworkPainter extends CustomPainter {
         ..lineTo(0, size.height)
         ..close();
 
-      canvas.drawPath(mountain, Paint()..color = const Color(0xFF0A0B20));
+      canvas.drawPath(mountain, Paint()..color = tc(0xFF0A0B20));
     } else if (type == 1) {
       final center = Offset(size.width * .5, size.height * .42);
-      final petal = Paint()..color = const Color(0xFF171020);
+      final petal = Paint()..color = tc(0xFF171020);
 
       for (int i = 0; i < 7; i++) {
         canvas.save();
@@ -2544,11 +2920,11 @@ class _ArtworkPainter extends CustomPainter {
         Offset(center.dx, center.dy),
         Offset(center.dx - 5, size.height),
         Paint()
-          ..color = const Color(0xFF191326)
+          ..color = tc(0xFF191326)
           ..strokeWidth = 3,
       );
     } else if (type == 2) {
-      final cityPaint = Paint()..color = const Color(0xFF100D2B);
+      final cityPaint = Paint()..color = tc(0xFF100D2B);
       final heights = [.42, .58, .35, .73, .5, .65, .4];
 
       for (int i = 0; i < heights.length; i++) {
@@ -2562,7 +2938,7 @@ class _ArtworkPainter extends CustomPainter {
         for (int j = 0; j < 3; j++) {
           canvas.drawRect(
             Rect.fromLTWH(x + 4, size.height - h + 8 + j * 12, 3, 3),
-            Paint()..color = const Color(0xFFB16CFF),
+            Paint()..color = tc(0xFFB16CFF),
           );
         }
       }
@@ -2576,17 +2952,19 @@ class _ArtworkPainter extends CustomPainter {
       }
       canvas.drawRect(
         Rect.fromLTWH(0, size.height * .76, size.width, size.height * .24),
-        Paint()..color = const Color(0xFF101024),
+        Paint()..color = tc(0xFF101024),
       );
     }
   }
 
   @override
   bool shouldRepaint(covariant _ArtworkPainter oldDelegate) =>
-      oldDelegate.type != type;
+      oldDelegate.type != type || oldDelegate._themeStamp != _themeStamp;
 }
 
 class _WaveBackgroundPainter extends CustomPainter {
+  final Color _themeStamp = NexusTheme.accent.value;
+
   @override
   void paint(Canvas canvas, Size size) {
     _drawRibbon(
@@ -2594,7 +2972,7 @@ class _WaveBackgroundPainter extends CustomPainter {
       size,
       size.height * .19,
       size.height * .075,
-      const Color(0xFF7D27FF),
+      tc(0xFF7D27FF),
     );
 
     _drawRibbon(
@@ -2602,7 +2980,7 @@ class _WaveBackgroundPainter extends CustomPainter {
       size,
       size.height * .76,
       size.height * .045,
-      const Color(0xFF6822C9),
+      tc(0xFF6822C9),
     );
   }
 
@@ -2661,7 +3039,7 @@ class _WaveBackgroundPainter extends CustomPainter {
               colors: [
                 color.withValues(alpha: .02),
                 color.withValues(alpha: .19),
-                const Color(0xFFB45AFF).withValues(alpha: .09),
+                tc(0xFFB45AFF).withValues(alpha: .09),
                 color.withValues(alpha: .025),
               ],
               begin: Alignment.topCenter,
@@ -2690,15 +3068,18 @@ class _WaveBackgroundPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0xFFD09AFF).withValues(alpha: .5),
+        ..color = tc(0xFFD09AFF).withValues(alpha: .5),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _WaveBackgroundPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _WaveBackgroundPainter oldDelegate) =>
+      oldDelegate._themeStamp != _themeStamp;
 }
 
 class _HeroWavePainter extends CustomPainter {
+  final Color _themeStamp = NexusTheme.accent.value;
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
@@ -2734,12 +3115,13 @@ class _HeroWavePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.1
-        ..color = const Color(0xFFB65CFF).withValues(alpha: .58),
+        ..color = tc(0xFFB65CFF).withValues(alpha: .58),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _HeroWavePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _HeroWavePainter oldDelegate) =>
+      oldDelegate._themeStamp != _themeStamp;
 }
 
 
@@ -2760,6 +3142,69 @@ class _PlaylistArt extends StatelessWidget {
       cacheWidth: 500,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => painted,
+    );
+  }
+}
+
+
+class _FadeSlideIn extends StatelessWidget {
+  final Widget child;
+  final int milliseconds;
+
+  const _FadeSlideIn({required this.child, this.milliseconds = 450});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: milliseconds),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 16 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+class _FontScope extends StatelessWidget {
+  final Widget child;
+
+  const _FontScope({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: NexusFonts.family,
+      builder: (context, family, _) {
+        final base = Theme.of(context);
+        final media = MediaQuery.of(context);
+        final scale = family == null ? 1.0 : NexusFonts.current.scale;
+
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(media.textScaler.scale(1.0) * scale),
+          ),
+          child: Theme(
+            data: family == null
+                ? base
+                : base.copyWith(
+                    textTheme: base.textTheme.apply(fontFamily: family),
+                  ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(fontFamily: family),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }
