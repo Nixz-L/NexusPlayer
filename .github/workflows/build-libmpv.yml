@@ -49,6 +49,8 @@ jobs:
       - name: Download Android SDK and dependencies
         working-directory: mpv-android-src/buildscripts
         run: |
+          set -euo pipefail
+
           mkdir -p sdk
 
           if [ -n "${ANDROID_HOME:-}" ] && \
@@ -60,12 +62,28 @@ jobs:
           IN_CI=1 ./include/download-sdk.sh
           IN_CI=1 ./include/download-deps.sh
 
+      - name: Pin dependency revisions
+        working-directory: mpv-android-src/buildscripts
+        run: |
+          set -euo pipefail
+
+          git -C deps/dav1d checkout --detach 114adddfa8b6f783c3deff10fe61b112329f1810
+          git -C deps/ffmpeg checkout --detach d32b387f2b0a484599d4587d651891f0c63c4238
+          git -C deps/freetype2 checkout --detach 0a0221a1347e2f1e07c395263540026e9a0aa7c7
+          git -C deps/libass checkout --detach 841c52561c39df6767e3948efa8e5307efb11f1f
+          git -C deps/libplacebo checkout --detach 1618bccccdec31bcf9ef87064f2d1b5af32505e5
+          git -C deps/mpv checkout --detach 33b4c0511245924df90071f9302c4eb74b0282f8
+
+          git -C deps/freetype2 submodule update --init --recursive
+          git -C deps/libplacebo submodule update --init --recursive
+
       - name: Record exact source revisions
         working-directory: mpv-android-src/buildscripts
         run: |
           set -euo pipefail
 
           OUT="$GITHUB_WORKSPACE"
+
           {
             echo "NEXUS PLAYER - LIBMPV SOURCE MANIFEST"
             echo "Architecture: arm64-v8a"
@@ -75,11 +93,15 @@ jobs:
             echo "DEPENDENCY REVISIONS"
 
             for dep in dav1d ffmpeg freetype2 libass libplacebo mpv; do
-              if [ -d "deps/$dep/.git" ]; then
-                echo "$dep: $(git -C "deps/$dep" rev-parse HEAD)"
-              else
-                echo "$dep: source directory without Git metadata"
-              fi
+              echo "$dep: $(git -C "deps/$dep" rev-parse HEAD)"
+            done
+
+            echo ""
+            echo "SUBMODULE REVISIONS"
+
+            for dep in freetype2 libplacebo; do
+              echo "[$dep]"
+              git -C "deps/$dep" submodule status --recursive
             done
 
             echo ""
@@ -89,10 +111,23 @@ jobs:
 
           cat "$OUT/SOURCE-MANIFEST.txt"
 
+      - name: Package corresponding source code
+        run: |
+          set -euo pipefail
+
+          tar -czf "$GITHUB_WORKSPACE/SOURCE-CODE.tar.gz" \
+            --exclude-vcs \
+            --exclude='mpv-android-src/buildscripts/sdk' \
+            --exclude='mpv-android-src/buildscripts/prefix' \
+            -C "$GITHUB_WORKSPACE" mpv-android-src
+
+          test -s "$GITHUB_WORKSPACE/SOURCE-CODE.tar.gz"
+
       - name: Build libmpv for ARM64
         working-directory: mpv-android-src/buildscripts
         run: |
           set -euo pipefail
+
           rm -rf prefix
           ./buildall.sh --clean --arch arm64 mpv
 
@@ -106,6 +141,7 @@ jobs:
           LIBDIR="$DEST/arm64-v8a/lib"
 
           test -s "$PREFIX/lib/libmpv.so"
+
           mkdir -p "$LIBDIR"
 
           shopt -s nullglob
@@ -119,6 +155,8 @@ jobs:
           cp -a "${libs[@]}" "$LIBDIR/"
           cp -a "$PREFIX/include" "$DEST/"
 
+          echo "Checking ELF architecture..."
+
           while IFS= read -r -d '' so; do
             readelf -h "$so" | grep -q 'Machine:.*AArch64' || {
               echo "Invalid architecture: $so"
@@ -126,6 +164,7 @@ jobs:
             }
           done < <(find "$LIBDIR" -type f -name '*.so*' -print0)
 
+          echo "libmpv dependencies:"
           readelf -d "$LIBDIR/libmpv.so" | grep NEEDED || true
 
           cp "$GITHUB_WORKSPACE/SOURCE-MANIFEST.txt" \
@@ -133,20 +172,6 @@ jobs:
 
           tar -czf "$GITHUB_WORKSPACE/libmpv-android-arm64.tar.gz" \
             -C "$DEST" .
-
-      - name: Package corresponding source code
-        run: |
-          set -euo pipefail
-
-          tar -czf "$GITHUB_WORKSPACE/SOURCE-CODE.tar.gz" \
-            --exclude='*/.git' \
-            --exclude='*/build' \
-            --exclude='*/build-*' \
-            --exclude='mpv-android-src/buildscripts/sdk' \
-            --exclude='mpv-android-src/buildscripts/prefix' \
-            -C "$GITHUB_WORKSPACE" mpv-android-src
-
-          test -s "$GITHUB_WORKSPACE/SOURCE-CODE.tar.gz"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
